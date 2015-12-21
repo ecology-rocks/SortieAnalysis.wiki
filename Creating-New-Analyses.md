@@ -52,6 +52,41 @@ install_github('ecology-rocks/disperseR')
 install_github('ecology-rocks/SortieIO')
 ```
 
-The rest of the code establishes variables that will be used throughout. **parName** is the keyword for your run. Generally, it should match the folder/file names.
+The rest of the code establishes variables that will be used throughout. **parName** is the keyword for your run. Generally, it should match the folder/file names. **filelocs** and **filemeans** are where the program will find your output files, and where it should put your summary CSV files, respectively. Finally, **charname** is a case/spelling specific description of the data that you want. Those four types of data are currently the only ones available from SORTIE-ND summary files. 
 
-**filelocs** and **filemeans** are where the program will find your output files, and where it should put your summary CSV files, respectively. Finally, **charname** is a case/spelling specific description of the data that you want. Those four types of data are currently the only ones available from SORTIE-ND summary files. 
+So, if you want to change the "default" location of the outputs and means, do it in the code above. 
+
+# Step 3: Running the Analyses
+
+Below, you'll find the code that does the bulk of the work. You'll see in the options that echo is FALSE so it won't print out to the PDF file, but eval is TRUE. After you run this the first time and the mean files are generated successfully, you can set eval to FALSE. That will save you some processing time. You can use the generic `?processTestPlot` in R to find out more about that function, but it handles a lot of code. If it breaks, check that your files are in the right location, named correctly, and are valid .out files. After that, you can contact me with issues if it's still not working. Generally, you shouldn't need to touch this code and you can just copy/paste between output analyses. 
+
+One caveat is if you're setting up subplots. This code is currently designed to work with two subplots and the whole plot, which is why numsubplots=3 below. If you're adding or removing, just adjust accordingly. It should always be at least 1. The subplot id is which subplot you want to analyze. In this case, 0 is the whole plot, 1 is a small subplot, and 2 is the rest of the plot. I chose to analyze the small subplot representative of our actual data. 
+
+You'll also notice that I overwrite store and then remove it with `rm()` at the end. I write to `store` because processTestPlot prints out diagnostics that I don't feel like seein on a day-to-day basis. If you're having issues, you might try printing the output directly to the screen.
+
+## Code Chunk 3: Evaluation and Processing
+```
+<<eval=TRUE, echo=FALSE>>==
+## bbbpipo
+store <- processTestPlot("BBBPIPO", filelocs[1], 0,
+                  charactername=charname[1],
+                 writefile=paste(filemeans[1], "/BBBPIPO-SdlAbsDen.csv", sep=""),
+                 numsubplots = 3, subplotid=1)
+
+store <- processTestPlot("BBBPIPO", filelocs[1], 0,
+                  charactername=charname[2],
+                 writefile=paste(filemeans[1], "/BBBPIPO-SaplAbsDen.csv", sep=""),
+                 numsubplots = 3, subplotid=1)
+
+store <- processTestPlot("BBBPIPO", filelocs[1], 0,
+                  charactername=charname[3],
+                 writefile=paste(filemeans[1], "/BBBPIPO-AdultAbsBA.csv", sep=""),
+                 numsubplots = 3, subplotid=1)
+
+store <- processTestPlot("BBBPIPO", filelocs[1], 0,
+                  charactername=charname[4],
+                 writefile=paste(filemeans[1], "/BBBPIPO-AdultAbsDen.csv", sep=""),
+                 numsubplots = 3, subplotid=1)
+... etc etc
+rm('store')
+```
