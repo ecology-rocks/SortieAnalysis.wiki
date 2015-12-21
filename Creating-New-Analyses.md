@@ -90,3 +90,92 @@ store <- processTestPlot("BBBPIPO", filelocs[1], 0,
 ... etc etc
 rm('store')
 ```
+
+# Step 4: Summary Output
+
+The rest of the code within the .Rnw files deals with displaying data that are already tabulated. So, if you're having trouble with these functions, just take the CSV files from the /means subfolders and run with those, instead. Let's take a look at the code.
+
+## Code Chunk 4: Group Analysis
+
+You'll see that in this code, fig is set to TRUE, meaning that this code chunk will result in a figure. In RNW files, only one figure can be shown for any particular chunk, so keep that in mind when you're designing your RNW file if you're trying to customize the graph output. You'll need to get creative (see Chunk 5) to display multiple graphs. 
+
+```
+\newpage
+
+\section{Seedling Absolute Density}
+<<fig=TRUE, echo=FALSE>>=
+
+  store <- readCSVs(filemeans[1])
+  eval(parse(text=store))
+
+  ## Ok, let's look at absolute basal area
+    PlotChars <- rbind(bbbpiposdlabsden, frpijesdlabsden, emridgesdlabsden,
+                     pgabmasdlabsden, poflabmasdlabsden, sftrabmasdlabsden,
+                     supilasdlabsden)
+    #head(PlotChars)
+   ## Means of simulated BA by step and species
+   PlotMeans <- aggregate(PlotChars$simMean,
+                              by=list(PlotChars$Step, PlotChars$Species),
+                              FUN=mean, na.rm=T)
+   #head(PlotMeans)
+  ## Means of Expected/Actual BA by step and species
+   PlotMeans$expmean <- aggregate(PlotChars$SdlAbsDen,
+                                      by=list(PlotChars$Step, PlotChars$Species),
+                                      FUN=mean, na.rm=T)[,3]
+   ## Adjusting column names and writing file for later
+   colnames(PlotMeans) <- c("Step", "Species", "SimAbsDen", "ExpAbsDen")
+   write.csv(PlotMeans, file=paste(filelocs[1], "/093015-sdlden.csv", sep=""), row.names=F)
+   #str(PlotMeans)
+   #head(PlotMeans)
+   #unique(PlotMeans$SimAbsDen)
+   ## make the plot
+  plot(PlotMeans[,"SimAbsDen"],PlotMeans[,"ExpAbsDen"],
+        col=as.factor(PlotChars$Species),
+        xlab="Simulated Means", ylab="Expected Means",
+        main="Group Seedling Absolute Density")
+   abline(0,1)
+   legend("topleft",
+          legend=as.factor(unique(PlotChars$Species)),
+          fill=as.factor(unique(PlotChars$Species)))
+   ## get the slope and r2 of the linear model line
+   summary(lm(SimAbsDen ~ ExpAbsDen, data=PlotMeans))
+@
+```
+
+
+## Code Chunk 5: Individual Species Analysis
+
+```
+Now, how are the individual species doing?
+
+<<fig=TRUE, echo=F, out.height=10, fig.width=10, fig.height=10>>==
+  uniquespp <- unique(PlotMeans$Species)
+  par(mfrow=c(3,4))
+   for(i in 1:length(uniquespp)){
+     maxval <- ifelse(max(PlotMeans[PlotMeans$Species==uniquespp[i], "SimAbsDen"], na.rm=T) > max(PlotMeans[PlotMeans$Species==uniquespp[i], "ExpAbsDen"], na.rm=T), 
+                      PlotMeans[PlotMeans$Species==uniquespp[i], "SimAbsDen"], 
+                      PlotMeans[PlotMeans$Species==uniquespp[i], "ExpAbsDen"])
+     plot(PlotMeans[PlotMeans$Species==uniquespp[i], "SimAbsDen"], 
+          PlotMeans[PlotMeans$Species==uniquespp[i], "ExpAbsDen"], 
+          xlab="Simulated Means", ylab="Expected Means", xlim=c(0, maxval), 
+          ylim=c(0, maxval), main=uniquespp[i], asp=1)
+     abline(0,1)
+   }
+  
+  getSlope <- function(y, x){
+    myModel <- glm(y ~ x)
+    return(unname(myModel$coefficients[2]))
+  }
+  
+  sppSlopes <- data.frame(species=uniquespp, stringsAsFactors=F)
+  
+  for(i in 1:length(uniquespp)){
+    sppSlopes[i, "sdlDen"] <- getSlope(PlotMeans[PlotMeans$Species==uniquespp[i], "ExpAbsDen"], 
+                                        PlotMeans[PlotMeans$Species==uniquespp[i], "SimAbsDen"])
+  }
+@
+<<>>==
+  sppSlopes
+@
+
+``
